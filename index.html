@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five in a Row</title>
+<link rel="stylesheet" href="syncd-ui.css">
+</head>
+<body class="game">
+<main class="app">
+  <header class="topbar"><div class="brand"><span class="brand-mark">●</span>Five in a Row</div><div class="meta" id="meta">Five in a line wins</div></header>
+  <div class="seats" id="seats"></div>
+  <div class="status" id="status">Loading…</div>
+  <div class="board board-lines" id="board" style="--cols: 15; --rows: 15; --chrome: 170px"></div>
+</main>
+<script src="syncd-game.js"></script>
+<script src="table.js"></script>
+<script>
+// Gomoku: take turns placing stones on a 15x15 board; five (or more) in a row wins.
+var N = 15, TONES = ['dark', 'light'], b, turn, res, last, win, n;
+function line(r, c) {
+  var s = b[r][c];
+  return [[0, 1], [1, 0], [1, 1], [1, -1]].map(function (d) {
+    var l = [[r, c]];
+    [1, -1].forEach(function (k) {
+      for (var i = 1; ; i++) {
+        var rr = r + d[0] * i * k, cc = c + d[1] * i * k;
+        if (rr < 0 || rr >= N || cc < 0 || cc >= N || b[rr][cc] !== s) break;
+        l.push([rr, cc]);
+      }
+    });
+    return l;
+  }).filter(function (l) { return l.length >= 5; })[0] || null;
+}
+Table.start({
+  names: ['Black', 'White'], tones: TONES,
+  reset: function () { b = []; for (var r = 0; r < N; r++) b.push(new Array(N).fill(null)); turn = 0; res = null; last = null; win = []; n = 0; },
+  turn: function () { return turn; },
+  result: function () { return res; },
+  play: function (seat, m) {
+    if (!Array.isArray(m) || m.length !== 2) return false;
+    var r = m[0], c = m[1];
+    if (r !== (r | 0) || c !== (c | 0) || r < 0 || r >= N || c < 0 || c >= N || b[r][c] !== null) return false;
+    b[r][c] = seat; last = [r, c]; n++;
+    var l = line(r, c);
+    if (l) { win = l; res = { winner: seat }; }
+    else if (n === N * N) res = { draw: true };
+    else turn = 1 - turn;
+    return true;
+  },
+  draw: function (ctx) {
+    var g = document.getElementById('board');
+    g.innerHTML = '';
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+      var pt = document.createElement('button');
+      var w = win.some(function (x) { return x[0] === r && x[1] === c; });
+      pt.className = 'cell' + (c === 0 ? ' edge-l' : '') + (c === N - 1 ? ' edge-r' : '') + (r === 0 ? ' edge-t' : '') + (r === N - 1 ? ' edge-b' : '') +
+        (w ? ' is-win' : last && last[0] === r && last[1] === c ? ' is-last' : '');
+      pt.setAttribute('aria-label', 'row ' + (r + 1) + ' column ' + (c + 1));
+      if (b[r][c] !== null) {
+        var st = document.createElement('div');
+        st.className = 'piece tone-' + TONES[b[r][c]];
+        pt.appendChild(st);
+      } else if (ctx.canMove) { pt.classList.add('is-playable'); pt.onclick = (function (m) { return function () { ctx.send(m); }; })([r, c]); }
+      g.appendChild(pt);
+    }
+  },
+});
+</script>
+</body>
+</html>
