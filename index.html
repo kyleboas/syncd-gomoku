@@ -6,13 +6,14 @@
 <title>Five in a Row</title>
 <link rel="stylesheet" href="syncd-ui.css">
 </head>
-<body class="game">
+<body class="game skinned skin-gomoku">
 <main class="app">
   <header class="topbar"><div class="brand">Five in a Row<span class="meta" id="meta">Five in a line wins</span></div><div class="seats" id="seats"></div></header>
   <div class="status" id="status">Loading…</div>
   <div class="board board-lines" id="board" style="--cols: 15; --rows: 15; --chrome: 112px"></div>
 </main>
 <script src="syncd-game.js"></script>
+<script src="motion.js"></script>
 <script src="table.js"></script>
 <script>
 // Gomoku: take turns placing stones on a 15x15 board; five (or more) in a row wins.
@@ -32,6 +33,7 @@ function line(r, c) {
   }).filter(function (l) { return l.length >= 5; })[0] || null;
 }
 Table.start({
+  motion: true, // pieces slide, pop in and fade (motion.js), confetti on a win
   names: ['Black', 'White'], tones: TONES,
   reset: function () { b = []; for (var r = 0; r < N; r++) b.push(new Array(N).fill(null)); turn = 0; res = null; last = null; win = []; n = 0; },
   turn: function () { return turn; },
@@ -55,6 +57,7 @@ Table.start({
       var w = win.some(function (x) { return x[0] === r && x[1] === c; });
       pt.className = 'cell' + (c === 0 ? ' edge-l' : '') + (c === N - 1 ? ' edge-r' : '') + (r === 0 ? ' edge-t' : '') + (r === N - 1 ? ' edge-b' : '') +
         (w ? ' is-win' : last && last[0] === r && last[1] === c ? ' is-last' : '');
+      if ((r === 7 && c === 7) || ((r === 3 || r === 11) && (c === 3 || c === 11))) pt.classList.add('star-point');
       pt.setAttribute('aria-label', 'row ' + (r + 1) + ' column ' + (c + 1));
       if (b[r][c] !== null) {
         var st = document.createElement('div');
@@ -64,6 +67,20 @@ Table.start({
       g.appendChild(pt);
     }
   },
+});
+</script>
+<script src="help.js"></script>
+<script>
+Help.start({
+  id: 'gomoku',
+  title: 'Five in a Row',
+  steps: [
+    { text: 'Black goes first. Take turns putting a stone on any empty spot where two lines cross.', play: [[7, 7], [7, 8], [6, 6], [8, 8], [5, 5]] },
+    { text: 'Get 5 stones in a row to win. Across, up and down, or corner to corner all count.', play: [[7, 3], [3, 3], [7, 4], [10, 10], [7, 5], [3, 11], [7, 6], [11, 2], [7, 7]] },
+    { text: 'Now you try. You’re Black and you have 4 in a row. Add a stone at either end to make 5.', setup: [[7, 4], [6, 4], [7, 5], [6, 5], [7, 6], [6, 6], [7, 7], [9, 9]], try: true, goal: [[7, 3], [7, 8]], done: '5 in a row! You win.' },
+    { text: 'Watch the other player too. If they get 3 or 4 in a row, put a stone at the end to block them.' },
+    { text: 'Playing in a Syncd room? Tap Play Black or Play White at the top to join the game. Everyone else watches. Playing alone? You play both sides.' },
+  ],
 });
 </script>
 </body>
